@@ -6,37 +6,47 @@ const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 let db;
 let videos = [];
 let selectedCategory = 'Barchasi';
-let objectUrls = [];
+let cardUrls = [];
+let playerUrl = null;
 
 function requestResult(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error || new Error('Ma’lumotni o‘qib bo‘lmadi'));
   });
 }
-async function openDatabase() {
-  const request = indexedDB.open(DB_NAME, 1);
-  request.onupgradeneeded = () => {
-    if (!request.result.objectStoreNames.contains(STORE)) {
-      request.result.createObjectStore(STORE, { keyPath: 'id' });
-    }
-  };
-  return requestResult(request);
-}
-async function storeRequest(mode, method, value) {
-  const tx = db.transaction(STORE, mode);
-  const request = value === undefined ? tx.objectStore(STORE)[method]() : tx.objectStore(STORE)[method](value);
-  const result = await requestResult(request);
-  await new Promise((resolve, reject) => {
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Saqlash bekor qilindi'));
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE)) {
+        request.result.createObjectStore(STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB ochilmadi'));
+    request.onblocked = () => reject(new Error('Boshqa oyna ma’lumotlar bazasini band qilgan. Boshqa sayt oynalarini yoping.'));
   });
-  return result;
 }
-function clearObjectUrls() {
-  objectUrls.forEach(URL.revokeObjectURL);
-  objectUrls = [];
+function storeRequest(mode, method, value) {
+  return new Promise((resolve, reject) => {
+    let tx;
+    try {
+      tx = db.transaction(STORE, mode);
+      const store = tx.objectStore(STORE);
+      const request = value === undefined ? store[method]() : store[method](value);
+      let result;
+      request.onsuccess = () => { result = request.result; };
+      request.onerror = () => reject(request.error || new Error('Ma’lumot so‘rovi bajarilmadi'));
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error || new Error('Saqlash tranzaksiyasi bajarilmadi'));
+      tx.onabort = () => reject(tx.error || new Error('Saqlash bekor qilindi'));
+    } catch (error) { reject(error); }
+  });
+}
+function clearCardUrls() {
+  cardUrls.forEach(url => URL.revokeObjectURL(url));
+  cardUrls = [];
 }
 function render() {
   const q = $('#searchInput').value.trim().toLocaleLowerCase();
@@ -44,18 +54,20 @@ function render() {
     (selectedCategory === 'Barchasi' || v.category === selectedCategory) &&
     v.title.toLocaleLowerCase().includes(q)
   );
-  clearObjectUrls();
-  $('#videoGrid').innerHTML = '';
+  clearCardUrls();
+  grid.replaceChildren();
   shown.forEach(v => {
     const card = document.createElement('article');
     card.className = 'video-card';
     card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', v.title + ' videosini ko‘rish');
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
     if (v.cover) {
       const img = document.createElement('img');
       const url = URL.createObjectURL(v.cover);
-      objectUrls.push(url);
+      cardUrls.push(url);
       img.src = url;
       img.alt = 'Video muqovasi';
       thumb.append(img);
@@ -67,6 +79,7 @@ function render() {
     }
     const play = document.createElement('span');
     play.className = 'play';
+    play.setAttribute('aria-hidden', 'true');
     play.textContent = '▶';
     thumb.append(play);
     const info = document.createElement('div');
@@ -82,7 +95,7 @@ function render() {
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
     });
-    $('#videoGrid').append(card);
+    grid.append(card);
   });
   $('#videoCount').textContent = shown.length + ' ta video';
   $('#emptyState').classList.toggle('hidden', shown.length !== 0);
@@ -91,10 +104,10 @@ function render() {
     : 'Hozircha video yo‘q. Admin bo‘limidan o‘zingizga tegishli videoni yuklang.';
 }
 function openVideo(v) {
-  const url = URL.createObjectURL(v.file);
-  objectUrls.push(url);
+  closePlayer();
+  playerUrl = URL.createObjectURL(v.file);
   const player = $('#videoPlayer');
-  player.src = url;
+  player.src = playerUrl;
   $('#playerTitle').textContent = v.title;
   $('#playerModal').classList.remove('hidden');
   player.play().catch(() => {});
@@ -105,6 +118,7 @@ function closePlayer() {
   p.removeAttribute('src');
   p.load();
   $('#playerModal').classList.add('hidden');
+  if (playerUrl) { URL.revokeObjectURL(playerUrl); playerUrl = null; }
 }
 function setCategory(category) {
   selectedCategory = category;
@@ -116,7 +130,7 @@ $('#confirmAge').addEventListener('click', () => {
   $('#ageGate').classList.add('hidden');
 });
 $('#leaveSite').addEventListener('click', () => {
-  document.body.innerHTML = '<main style="padding:15vh 8vw;color:#eee;font:16px sans-serif">Ushbu saytga kirish uchun 18 yosh yoki undan katta bo‘lishingiz kerak.</main>';
+  document.body.innerHTML = '<main style="padding:15vh 8vw;color:#63364d;font:16px sans-serif">Ushbu saytga kirish uchun 18 yosh yoki undan katta bo‘lishingiz kerak.</main>';
 });
 try {
   if (sessionStorage.getItem('pornxxx365-age-confirmed') === 'yes') $('#ageGate').classList.add('hidden');
@@ -135,7 +149,7 @@ $('#uploadForm').addEventListener('submit', async e => {
   const data = new FormData(form);
   const file = data.get('video');
   const cover = data.get('cover');
-  if (!(file instanceof File) || !file.size || !file.type.startsWith('video/')) {
+  if (!(file instanceof File) || !file.size || !['video/mp4','video/webm'].includes(file.type)) {
     alert('MP4 yoki WebM video faylini tanlang.');
     return;
   }
@@ -148,7 +162,7 @@ $('#uploadForm').addEventListener('submit', async e => {
   button.textContent = 'Saqlanmoqda…';
   try {
     const item = {
-      id: 'video-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
+      id: 'video-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
       title: String(data.get('title') || '').trim(),
       category: String(data.get('category') || 'Yangi'),
       file,
@@ -156,11 +170,12 @@ $('#uploadForm').addEventListener('submit', async e => {
       createdAt: Date.now()
     };
     if (!item.title) throw new Error('Video nomini kiriting.');
+    if (!db) throw new Error('Brauzer xotirasi tayyor emas. Sahifani qayta yuklang.');
     await storeRequest('readwrite', 'put', item);
     videos.unshift(item);
     form.reset();
     setCategory('Barchasi');
-    alert('Video ushbu qurilmadagi brauzer xotirasiga saqlandi.');
+    alert('Video ushbu qurilmadagi brauzer xotirasiga saqlandi. Boshqa qurilmalarga avtomatik tarqalmaydi.');
   } catch (err) {
     console.error(err);
     alert(err.name === 'QuotaExceededError'
@@ -174,13 +189,13 @@ $('#uploadForm').addEventListener('submit', async e => {
 $('#year').textContent = new Date().getFullYear();
 (async function init() {
   try {
-    if (!('indexedDB' in window)) throw new Error('IndexedDB mavjud emas');
+    if (!('indexedDB' in window)) throw new Error('Ushbu brauzer IndexedDB xotirasini qo‘llamaydi');
     db = await openDatabase();
     videos = (await storeRequest('readonly', 'getAll')).sort((a, b) => b.createdAt - a.createdAt);
     render();
   } catch (err) {
     console.error(err);
     $('#emptyState').classList.remove('hidden');
-    $('#emptyState').textContent = 'Brauzer xotirasini ochib bo‘lmadi. Sahifani yangilang.';
+    $('#emptyState').textContent = 'Brauzer xotirasini ochib bo‘lmadi: ' + (err.message || 'Sahifani yangilang.');
   }
 })();
