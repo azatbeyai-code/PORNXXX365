@@ -1,5 +1,4 @@
 const $ = (s) => document.querySelector(s);
-const grid = $('#videoGrid');
 const DB_NAME = 'pornxxx365-library';
 const STORE = 'videos';
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -45,7 +44,7 @@ function render() {
     v.title.toLocaleLowerCase().includes(q)
   );
   clearObjectUrls();
-  grid.innerHTML = '';
+  $('#videoGrid').innerHTML = '';
   shown.forEach(v => {
     const card = document.createElement('article');
     card.className = 'video-card';
@@ -82,7 +81,7 @@ function render() {
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
     });
-    grid.append(card);
+    $('#videoGrid').append(card);
   });
   $('#videoCount').textContent = shown.length + ' ta video';
   $('#emptyState').classList.toggle('hidden', shown.length !== 0);
