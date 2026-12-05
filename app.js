@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+const grid = $('#videoGrid');
 const DB_NAME = 'pornxxx365-library';
 const STORE = 'videos';
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
