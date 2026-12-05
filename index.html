@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PORNXXX365 — bepul video katalogi.">
+  <title>PORNXXX365 — Video platforma</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="age-gate" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+    <div class="age-card">
+      <div class="brand mark">PORNXXX<span>365</span></div>
+      <h1 id="ageTitle">18+ yosh tasdig‘i</h1>
+      <p>Bu platforma faqat voyaga yetganlar uchun. Davom etish orqali 18 yosh yoki undan katta ekaningizni tasdiqlaysiz.</p>
+      <div class="gate-actions">
+        <button class="gold-btn" id="confirmAge">18 yoshdan kattaman</button>
+        <button class="plain-btn" id="leaveSite">Chiqish</button>
+      </div>
+      <small>Faqat qonuniy, rozilik asosida yaratilgan kontent joylashtirilishi mumkin.</small>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PORNXXX365 bosh sahifa">PORNXXX<span>365</span></a>
+    <nav><a href="#home">Bosh sahifa</a><a href="#videos">Videolar</a><a href="#categories">Kategoriyalar</a></nav>
+    <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Video qidirish..." aria-label="Video qidirish"></label>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">BEPUL VIDEO PLATFORMASI</p>
+        <h1>O‘zingizning <em>video</em><br>olamingiz.</h1>
+        <p class="muted">Tanlangan videolarni bir joyda ko‘ring. Katalog muntazam yangilanadi.</p>
+        <a class="gold-btn link-btn" href="#videos">Videolarni ko‘rish <b>→</b></a>
+      </div>
+      <div class="hero-art"><div class="orb"></div><div class="hero-stamp">XXX<span>365</span></div><div class="hero-caption">BLACK / GOLD / 18+</div></div>
+    </section>
+
+    <section class="section" id="categories">
+      <div class="section-head"><div><p class="eyebrow">KASHF ETING</p><h2>Kategoriyalar</h2></div></div>
+      <div class="chips" id="categoryChips">
+        <button class="chip active" data-category="Barchasi">Barchasi</button>
+        <button class="chip" data-category="Yangi">Yangi</button>
+        <button class="chip" data-category="Mashhur">Mashhur</button>
+        <button class="chip" data-category="Tanlangan">Tanlangan</button>
+      </div>
+    </section>
+
+    <section class="section" id="videos">
+      <div class="section-head"><div><p class="eyebrow">KATALOG</p><h2>Videolar</h2></div><span class="count" id="videoCount">0 ta video</span></div>
+      <div class="video-grid" id="videoGrid"></div>
+      <p class="empty hidden" id="emptyState">Hech narsa topilmadi. Boshqa so‘z bilan qidirib ko‘ring.</p>
+    </section>
+
+    <section class="admin section" id="admin">
+      <div class="section-head"><div><p class="eyebrow">BOSHQARUV</p><h2>Admin uchun video qo‘shish</h2></div></div>
+      <form id="uploadForm" class="upload-form">
+        <label>Video nomi<input name="title" required maxlength="80" placeholder="Video nomi"></label>
+        <label>Kategoriya<select name="category"><option>Yangi</option><option>Mashhur</option><option>Tanlangan</option></select></label>
+        <label>Video fayli (MP4/WebM)<input name="video" type="file" accept="video/mp4,video/webm" required></label>
+        <label>Muqova rasmi (ixtiyoriy)<input name="cover" type="file" accept="image/*"></label>
+        <button class="gold-btn" type="submit">Videoni katalogga qo‘shish</button>
+        <p class="form-note">Demo rejim: video faqat shu brauzerda saqlanadi. Haqiqiy ko‘p foydalanuvchili yuklash uchun server va video saqlash xizmati kerak.</p>
+        <p class="form-note">Yuklashdan oldin barcha ishtirokchilar voyaga yetganini, huquq va aniq rozilik mavjudligini tekshiring. Roziliksiz yoki noqonuniy materiallarni joylamang.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="#">PORNXXX<span>365</span></a><p>18+ · Qonuniy va rozilik asosidagi kontent</p><small>© <span id="year"></span> PORNXXX365. Barcha huquqlar himoyalangan.</small></footer>
+  <div class="player-modal hidden" id="playerModal" role="dialog" aria-modal="true">
+    <div class="player-box"><button class="close" id="closePlayer" aria-label="Yopish">×</button><video id="videoPlayer" controls playsinline></video><h3 id="playerTitle"></h3></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
